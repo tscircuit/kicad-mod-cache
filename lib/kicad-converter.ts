@@ -33,15 +33,15 @@ export async function convertKicadModToCircuitJson(kicadModContent: string) {
 }
 
 function convertLegacyModuleRoot(kicadModContent: string) {
-  return kicadModContent.replace(/^\s*\(module\b/, "(footprint")
+  return kicadModContent.replace(
+    /^((?:\s|;[^\r\n]*)*)\(module(?=[\s"()])/,
+    "$1(footprint",
+  )
 }
 
 /**
  * Validates if content appears to be a valid KiCad mod file
  */
 export function isValidKicadMod(content: string): boolean {
-  return (
-    content.trim().startsWith("(module") ||
-    content.trim().startsWith("(footprint")
-  )
+  return /^(?:\s|;[^\r\n]*)*\((?:module|footprint)(?=[\s"()])/.test(content)
 }
