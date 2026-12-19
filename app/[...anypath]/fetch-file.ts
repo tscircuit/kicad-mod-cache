@@ -10,10 +10,48 @@ export interface FetchResult {
 }
 
 export const fetchFile = async (pathname: string): Promise<FetchResult> => {
-  const convertToCircuitJson = pathname.endsWith(".circuit.json")
-  const isKicadMod = pathname.endsWith("kicad_mod")
-  const isWrl = pathname.endsWith(".wrl")
-  const isStep = pathname.endsWith(".step")
+  const normalizedPathname = pathname.startsWith("/")
+    ? pathname
+    : `/${pathname}`
+  const rawSegments = normalizedPathname.split("/")
+  const decodedSegments: string[] = []
+
+  for (let i = 0; i < rawSegments.length; i++) {
+    const raw = rawSegments[i]!
+    if (i === 0) {
+      decodedSegments.push("")
+      continue
+    }
+    let decoded: string
+    try {
+      decoded = decodeURIComponent(raw)
+    } catch {
+      return {
+        body: "Invalid path parameter",
+        contentType: "text/plain",
+        status: 400,
+      }
+    }
+    if (
+      decoded === "." ||
+      decoded === ".." ||
+      decoded.includes("/") ||
+      decoded.includes("\\")
+    ) {
+      return {
+        body: "Invalid path parameter",
+        contentType: "text/plain",
+        status: 400,
+      }
+    }
+    decodedSegments.push(decoded)
+  }
+
+  const decodedPath = decodedSegments.join("/")
+  const convertToCircuitJson = decodedPath.endsWith(".circuit.json")
+  const isKicadMod = decodedPath.endsWith(".kicad_mod")
+  const isWrl = decodedPath.endsWith(".wrl")
+  const isStep = decodedPath.endsWith(".step")
 
   if (!isKicadMod && !convertToCircuitJson && !isWrl && !isStep) {
     return {
@@ -24,8 +62,8 @@ export const fetchFile = async (pathname: string): Promise<FetchResult> => {
   }
 
   const requestedPath = convertToCircuitJson
-    ? pathname.replace(".circuit.json", ".kicad_mod")
-    : pathname
+    ? `${decodedPath.slice(0, -".circuit.json".length)}.kicad_mod`
+    : decodedPath
 
   let fetchPathCandidates: string[] = []
   let gitlabBaseUrl = ""

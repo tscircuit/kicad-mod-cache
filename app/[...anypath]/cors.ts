@@ -1,9 +1,15 @@
 export const buildCorsHeaders = (
   req: Request,
   contentType: string,
+  status = 200,
 ): Headers => {
   const headers = new Headers()
-  headers.set("Cache-Control", "s-maxage=86400, stale-while-revalidate=86400")
+  headers.set(
+    "Cache-Control",
+    status >= 200 && status < 300
+      ? "s-maxage=86400, stale-while-revalidate=86400"
+      : "no-store",
+  )
   headers.set("Content-Type", contentType)
 
   const origin = req.headers.get("origin") || "*"

@@ -9,7 +9,7 @@ export const GET = async (req: Request) => {
   }
 
   const { body, contentType, status } = await fetchFile(pathname)
-  const headers = buildCorsHeaders(req, contentType)
+  const headers = buildCorsHeaders(req, contentType, status)
 
   return new Response(body, { status, headers })
 }
